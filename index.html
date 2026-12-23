@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Puttikirja</title>
+<meta name="description" content="Frisbeegolfin puttiharjoittelun kirjanpito, joka toimii ilman nettiä.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffd21f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+@font-face{font-family:"Barlow";font-weight:400;font-display:swap;src:url(fonts/Barlow-400.woff2) format("woff2")}
+@font-face{font-family:"Barlow";font-weight:600;font-display:swap;src:url(fonts/Barlow-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/BarlowCondensed-600.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/BarlowCondensed-700.woff2) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--mut:light-dark(#5c5c5c,#a8a8a8);--line:light-dark(#dedede,#3a3a3a);--soft:light-dark(#f3f3f0,#262626);--sun:#ffd21f;--sunink:#191919;--s1:light-dark(#257de0,#338ced);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:32px}h2{font-size:25px;margin:30px 0 10px}
+p{margin:6px 0}small,.mut{color:var(--mut);font-size:14px}
+main,.in{max-width:720px;margin:auto;padding-inline:16px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:48px;border:0;border-radius:10px;background:var(--soft);padding:8px 14px;cursor:pointer;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+button[aria-pressed=true],nav button[aria-current=page]{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.sun{background:var(--sun);color:var(--sunink);padding-block:14px 16px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top button{background:#0000;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.dist{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.dist button{width:64px;height:64px;font-size:34px;line-height:1;background:#191919;color:#fff;padding:0}
+.dist .num{font-size:84px}.dist .num span{font-size:36px}
+#scene{display:block;width:100%;height:118px}
+#dr{width:100%;height:44px;margin:0;accent-color:#191919}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>button{flex:1}
+.lab{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;font-weight:600}
+.step{display:flex;align-items:center;gap:6px}.step button{width:48px;padding:0;font-size:22px}.step output{min-width:32px;text-align:center;font-size:20px}
+#pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#pad button{height:64px;font:700 30px "Barlow Condensed","Arial Narrow",sans-serif}
+#pad button.all{background:var(--sun);color:var(--sunink)}
+#mic{width:100%;margin-bottom:8px;min-height:60px;background:var(--s1);color:#fff;font-size:18px}
+:root{--micbg:light-dark(#1f69bd,#1f69bd)}#mic{background:var(--micbg)}
+#mic[aria-pressed=true]{background:var(--bad);color:var(--bg)}
+#msg{min-height:52px;margin:10px 0 0;font-size:18px;font-weight:600}
+.tot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0}
+.tot .num{font-size:40px;display:block}
+ul{list-style:none;margin:0;padding:0}
+#log li{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding:4px 0}
+#log b{font-size:20px;min-width:64px}#log span{flex:1}#log button{background:#0000;color:var(--mut);padding:8px}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 52px;gap:10px;align-items:center;margin:9px 0}
+.bar i{display:block;height:20px;border-radius:0 4px 4px 0;background:var(--s1);min-width:2px}
+.bar b{text-align:end;font-variant-numeric:tabular-nums}.bar small{display:block}
+.meter{height:14px;border-radius:7px;background:light-dark(#e3e3df,#3a3a3a);overflow:hidden}.meter i{display:block;height:100%;background:var(--s1)}
+.sun .meter{background:#0002}.sun .meter i{background:#191919}
+#line{display:block;width:100%;height:210px;touch-action:pan-y}#line text{fill:var(--mut);font-size:13px}
+#tip{min-height:24px}
+.bad{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.bad li{border-radius:12px;background:var(--soft);padding:12px}.bad li.on{background:var(--sun);color:var(--sunink)}.bad b{display:block}.bad .meter{margin-top:8px;height:8px}
+.bad li.on small{color:inherit}
+nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom,0px))}
+nav div{max-width:688px;margin:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#demo{background:var(--sun);color:var(--sunink);padding:10px 14px;border-radius:10px;margin-top:14px}
+details{border-top:1px solid var(--line);margin-top:26px;padding-block:8px}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+@media(max-width:380px){.dist .num{font-size:70px}.bar{grid-template-columns:88px minmax(0,1fr) 48px}}
+#wf{display:grid;grid-template-columns:1fr 1fr}#scene{margin-top:-14px}.lab{margin-top:14px}
+</style>
+</head>
+<body>
+
+<section id="training">
+ <div class="sun"><div class="in">
+  <div class="top"><h1 id="ttl">Puttikirja</h1><button id="game">Aloita porraspeli</button></div>
+  <div class="dist"><button id="dm" aria-label="Metri lähemmäs">−</button><div class="num"><b id="dv">5</b><span> m</span></div><button id="dp" aria-label="Metri kauemmas">+</button></div>
+  <svg id="scene" aria-hidden="true"></svg>
+  <input id="dr" type="range" min="1" max="20" step="1" aria-label="Etäisyys metreinä">
+ </div></div>
+ <main>
+  <div class="lab">Tuuli</div>
+  <div class="row" id="wind"></div>
+  <div class="lab"><span>Heittoja sarjassa</span><span class="step"><button id="nm" aria-label="Vähemmän heittoja">−</button><output id="nv">10</output><button id="np" aria-label="Enemmän heittoja">+</button></span></div>
+  <div class="lab">Montako meni koriin?</div>
+  <button id="mic" aria-pressed="false">Kirjaa puhumalla</button>
+  <p id="sph" class="mut">Selain voi lähettää puheen palveluntarjoajalleen, Chrome Googlelle. Numeronapit eivät lähetä mitään.</p>
+  <div id="pad"></div>
+  <p id="msg" role="status"></p>
+  <h2>Tänään</h2>
+  <div class="tot" id="today"></div>
+  <button id="undo">Kumoa viimeisin</button>
+  <ul id="log" style="margin-top:12px"></ul>
+ </main>
+</section>
+
+<section id="statistics" hidden><main>
+ <h1 style="margin-top:18px">Osumat</h1>
+ <p id="demo" hidden>Nämä ovat esimerkkilukuja, eivät omiasi.</p>
+ <div class="row" id="range" style="margin-top:14px"></div>
+ <div class="row" id="wf" style="margin-top:8px"></div>
+ <div id="empty"><h2>Ei vielä sarjoja tällä rajauksella</h2><p>Kirjaa ensimmäinen sarja Treeni-sivulla, niin tilastot alkavat kertyä tähän.</p></div>
+ <div id="stats">
+  <div class="tot" id="sum" style="margin-top:22px"></div>
+  <p id="safe"></p>
+  <h2>Osumaprosentti etäisyyksittäin</h2><div id="byd"></div>
+  <h2>Kehitys päivittäin</h2><svg id="line" role="img" aria-label="Osumaprosentti päivittäin"></svg><p id="tip" class="mut" role="status"></p>
+  <h2>Tuulen vaikutus</h2><div id="byw"></div>
+ </div>
+ <p><button id="demob">Näytä esimerkkiluvuilla</button></p>
+</main></section>
+
+<section id="levels" hidden>
+ <div class="sun"><div class="in"><h1 id="lv"></h1><p id="lvt"></p><div class="meter"><i id="lvm"></i></div></div></div>
+ <main>
+  <h2>Viikon tavoite</h2><p id="wkt"></p><div class="meter"><i id="wkm"></i></div>
+  <div class="lab"><span>Heittoja viikossa</span><span class="step"><button id="gm" aria-label="Pienempi tavoite">−</button><output id="gv"></output><button id="gp" aria-label="Suurempi tavoite">+</button></span></div>
+  <h2>Porraspeli</h2><p id="best"></p>
+  <p class="mut">Kymmenen kierrosta, viisi heittoa kierroksella. Aloitat kymmenestä metristä, ja osumien määrä päättää seuraavan etäisyyden: viidellä osumalla 10 m, ilman osumia 5 m. Jokainen osuma antaa etäisyyden verran pisteitä, enintään 500.</p>
+  <h2>Merkit</h2><ul class="bad" id="bad"></ul>
+  <details><summary>Puhekomennot ja puheen testi</summary>
+   <p>Sano osumat: "seitsemän", "kaikki", "ei yhtään" tai "neljä kautta viisi". Voit sanoa myös "etäisyys kahdeksan", "tuuli kova" tai "kumoa".</p>
+   <p id="sps">Puheentunnistusta ei ole vielä tarkistettu.</p>
+   <div class="row"><button id="spc">Tarkista, toimiiko ilman nettiä</button><button id="spi" hidden>Lataa suomen kielipaketti</button></div>
+  </details>
+  <details><summary>Varmuuskopio</summary>
+   <p id="store"></p>
+   <div class="row"><button id="copy">Kopioi tiedot</button><button id="save" hidden>Tallenna tiedostoon</button></div>
+   <p><label for="imp">Palauta varmuuskopiosta</label><br><input id="imp" type="file" accept=".json,application/json"></p><p id="bmsg" role="status"></p>
+  </details>
+ </main>
+</section>
+
+<nav aria-label="Sivut"><div><button data-p="training">Treeni</button><button data-p="statistics">Tilastot</button><button data-p="levels">Tasot</button></div></nav>
+
+<script src="speech.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

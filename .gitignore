@@ -1,0 +1,6 @@
+# Backups and recordings never belong in this repository
+*.json
+*.csv
+*.mp4
+*.mov
+.env*
