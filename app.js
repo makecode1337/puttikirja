@@ -104,7 +104,7 @@ function basketSvg(x) {
 }
 function drawScene(d) {
   const s = $('scene'), W = s.clientWidth || 340, x0 = 12, x = m => x0 + (m - 1) / 19 * (W - 24), kx = Math.max(62, Math.min(W - 26, x(d)));
-  s.setAttribute('viewBox', `0 0 ${W} 118`);
+  s.setAttribute('viewBox', `0 0 ${W} 104`);
   s.innerHTML = `<rect x="0" y="100" width="${W}" height="3" fill="#191919"/>
    <path d="M30 60Q${(30 + kx) / 2} ${50 - d * 1.6} ${kx - 6} 52" fill="none" stroke="#191919" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>
    <ellipse cx="22" cy="62" rx="16" ry="5" fill="#1f69bd"/><ellipse cx="22" cy="60" rx="11" ry="2.5" fill="#6ea8e8"/>${basketSvg(kx)}`;
@@ -196,12 +196,15 @@ function listen() {
   // Ignore late events from an earlier recognizer.
   rec.onresult = e => {
     if (r !== rec || !listening) return;
-    errorCount = 0; const v = [...e.results[e.results.length - 1]].map(x => x.transcript), c = v.map(parseSpeech).find(Boolean);
-    if (c) runCommand(c); else say(`Kuulin "${v[0].trim()}". Sano esimerkiksi "seitsemän".`);
+    const v = [...e.results[e.results.length - 1]].map(x => x.transcript);
+    if (r.heard === v[0]) return; // Chrome on Android can deliver the same result twice
+    r.heard = v[0]; errorCount = 0; const c = v.map(parseSpeech).find(Boolean);
+    if (c && c.k !== 'unclear') runCommand(c); else say(`Kuulin "${v[0].trim()}". Sano esimerkiksi "seitsemän".`);
   };
   rec.onerror = e => {
     if (r !== rec || !listening || e.error === 'no-speech' || e.error === 'aborted') return;
     const t = { 'not-allowed': 'Mikrofoni ei ole käytettävissä tässä. Napit toimivat silti.', 'service-not-allowed': 'Puheentunnistus ei ole käytettävissä tässä. Napit toimivat silti.', 'audio-capture': 'Mikrofonia ei löytynyt.', network: 'Puheentunnistus tarvitsee nyt netin. Käytä nappeja.', 'language-not-supported': 'Suomen puheentunnistus ei ole tällä laitteella.' }[e.error];
+    if (e.error === 'network' && navigator.onLine && ++errorCount <= 3) return say('Verkko pätkii. Sano uudelleen.');
     if (t || ++errorCount > 3) { stopListening(); say(t || 'Puheentunnistus ei vastaa. Käytä nappeja.'); }
   };
   rec.onend = () => { if (r === rec && listening) restartTimer = setTimeout(listen, 250); };
@@ -254,10 +257,12 @@ document.addEventListener('click', e => {
 });
 const exportJson = () => JSON.stringify({ rows: activeRows() }, null, 1);
 $('copy').onclick = () => navigator.clipboard.writeText(exportJson()).then(() => $('bmsg').textContent = 'Tiedot kopioitu.').catch(() => $('bmsg').textContent = 'Kopiointi ei onnistunut.');
-$('imp').onchange = async e => {
-  try { const o = JSON.parse(await e.target.files[0].text()), k = restoreRows(o.rows ?? o.sarjat) /* the trial version's backups used "sarjat" */; save(); render(); $('bmsg').textContent = storageOk ? `Palautettu ${k} sarjaa.` : 'Sarjat luettiin, mutta tallennus ei onnistu tässä selaimessa.'; }
-  catch { $('bmsg').textContent = 'Tiedosto ei ole puttikirjan varmuuskopio.'; } e.target.value = '';
-};
+async function restoreBackup(readText, notBackup) {
+  try { const o = JSON.parse(await readText()), k = restoreRows(o.rows ?? o.sarjat) /* the trial version's backups used "sarjat" */; save(); render(); $('bmsg').textContent = storageOk ? `Palautettu ${k} sarjaa.` : 'Sarjat luettiin, mutta tallennus ei onnistu tässä selaimessa.'; }
+  catch { $('bmsg').textContent = notBackup; }
+}
+$('imp').onchange = async e => { await restoreBackup(() => e.target.files[0].text(), 'Tiedosto ei ole puttikirjan varmuuskopio.'); e.target.value = ''; };
+$('paste').onclick = () => restoreBackup(() => navigator.clipboard.readText(), 'Leikepöydällä ei ole puttikirjan varmuuskopiota, tai selain ei saanut lukea sitä.');
 const ro = new ResizeObserver(() => page === 'training' ? drawScene(settings.game ? gameDistance() : settings.d) : page === 'statistics' && render()); ro.observe(document.body);
 
 addEventListener('storage', e => { if (e.key === STORAGE_KEY && e.newValue) { load(); render(); } });
